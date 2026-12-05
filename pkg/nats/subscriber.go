@@ -2,7 +2,6 @@ package nats
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -46,37 +45,6 @@ type StreamOpts struct {
 // data. It returns nil when ctx is done, and the first error from handle.
 func (s *Subscriber) SubscribeStream(ctx context.Context, stream string, opts StreamOpts, handle func([]byte) error) error {
 	return s.subscribeStream(ctx, stream, opts, handle)
-}
-
-func (s *Subscriber) retrieve(bucket, key string, into any) error {
-	var (
-		err   error
-		js    jetstream.JetStream
-		kv    jetstream.KeyValue
-		entry jetstream.KeyValueEntry
-	)
-
-	if err = s.ensureConnection(); err != nil {
-		return fmt.Errorf("retrieve: not connected: %w", err)
-	}
-
-	if js, err = jetstream.New(s.conn); err != nil {
-		return fmt.Errorf("retrieve: cannot get jetstream: %w", err)
-	}
-
-	if kv, err = js.KeyValue(context.Background(), bucket); err != nil {
-		return fmt.Errorf("retrieve: cannot get bucket %q: %w", bucket, err)
-	}
-
-	if entry, err = kv.Get(context.Background(), key); err != nil {
-		return fmt.Errorf("retrieve: cannot get %q in bucket %q: %w", key, bucket, err)
-	}
-
-	if err = json.Unmarshal(entry.Value(), into); err != nil {
-		return fmt.Errorf("retrieve: cannot unmarshal %q from bucket %q: %w", key, bucket, err)
-	}
-
-	return nil
 }
 
 func (s *Subscriber) subscribe(ctx context.Context, subjects ...string) (<-chan string, error) {

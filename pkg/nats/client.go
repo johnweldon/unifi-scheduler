@@ -37,6 +37,7 @@ package nats
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -267,6 +268,37 @@ func (n *Client) ensureBucketsWithContext(ctx context.Context) error {
 				return fmt.Errorf("ensureBuckets: creating bucket %q: %w", bucket, err)
 			}
 		}
+	}
+
+	return nil
+}
+
+func (n *Client) retrieve(bucket, key string, into any) error {
+	var (
+		err   error
+		js    jetstream.JetStream
+		kv    jetstream.KeyValue
+		entry jetstream.KeyValueEntry
+	)
+
+	if err = n.ensureConnection(); err != nil {
+		return fmt.Errorf("retrieve: not connected: %w", err)
+	}
+
+	if js, err = jetstream.New(n.conn); err != nil {
+		return fmt.Errorf("retrieve: cannot get jetstream: %w", err)
+	}
+
+	if kv, err = js.KeyValue(context.Background(), bucket); err != nil {
+		return fmt.Errorf("retrieve: cannot get bucket %q: %w", bucket, err)
+	}
+
+	if entry, err = kv.Get(context.Background(), key); err != nil {
+		return fmt.Errorf("retrieve: cannot get %q in bucket %q: %w", key, bucket, err)
+	}
+
+	if err = json.Unmarshal(entry.Value(), into); err != nil {
+		return fmt.Errorf("retrieve: cannot unmarshal %q from bucket %q: %w", key, bucket, err)
 	}
 
 	return nil

@@ -53,6 +53,8 @@ func (a *Agent) Start(ctx context.Context) error {
 		return fmt.Errorf("health check failed: %w", err)
 	}
 
+	a.seedLastEventTS()
+
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -90,6 +92,20 @@ func (a *Agent) healthCheck(ctx context.Context) error {
 
 	log.Printf("health checks passed")
 	return nil
+}
+
+// seedLastEventTS starts the published-event high-water mark at the newest
+// event the previous run stored, so a restart does not republish the
+// controller's recent events into the stream.
+func (a *Agent) seedLastEventTS() {
+	var events []unifi.Event
+	if err := a.publisher.retrieve(DetailBucket(a.base), EventsKey, &events); err != nil {
+		log.Printf("warning: no stored events to resume from; publishing all recent events: %v", err)
+		return
+	}
+
+	_, a.lastEventTS = filterNewEvents(events, 0)
+	log.Printf("publishing events newer than %s", time.UnixMilli(int64(a.lastEventTS)).Format(time.RFC3339))
 }
 
 func (a *Agent) serve(ctx context.Context) {
