@@ -14,9 +14,14 @@ var natsCmd = &cobra.Command{
 key-value storage by a running unifi-scheduler nats agent.
 
 The NATS agent continuously collects and caches:
-  - Active client information in the 'unifi.detail.active' key
-  - Network connection events in the 'unifi.detail.events' key
-  - Client name mappings by MAC address in 'unifi.by_mac.*' keys
+  - Active clients, recent events and devices in the 'active', 'events' and
+    'devices' keys of the 'unifi-details' bucket
+  - One client or device record per MAC in 'unifi-details', keyed by MAC
+  - Names for each MAC in the 'unifi-bymac' bucket
+  - MACs for each name, hostname, IP and MAC in the 'unifi-byname' bucket
+  - Every new event in the 'unifi-events' stream, one subject per event key
+
+Keys are normalized: lowercase, ':' and ' ' become '-'.
 
 These commands provide fast access to cached data without directly querying
 the UniFi controller, useful for monitoring and reporting.
@@ -29,6 +34,10 @@ Requires:
 
   # View recent connection events from cache
   unifi-scheduler --nats_url nats://server:4222 nats connections
+
+  # Look up a client, and replay WAN events from the event stream
+  unifi-scheduler --nats_url nats://server:4222 nats lookup rpi4-1
+  unifi-scheduler --nats_url nats://server:4222 nats events --wan
 
   # Run agent to populate NATS cache (long-running)
   unifi-scheduler --nats_url nats://server:4222 nats agent`,
