@@ -28,8 +28,24 @@ func (s *Subscriber) Subscribe(ctx context.Context, subjects ...string) (<-chan 
 	return s.subscribe(ctx, subjects...)
 }
 
-func (s *Subscriber) SubscribeStream(ctx context.Context, subjects ...string) (<-chan string, error) {
-	return s.subscribeStream(ctx, subjects...)
+// StreamOpts selects the messages SubscribeStream delivers.
+type StreamOpts struct {
+	// Subjects filter the stream; empty means every subject.
+	Subjects []string
+	// Start replays from this time; zero replays from the first message.
+	Start time.Time
+	// NewOnly delivers only messages published after the consumer starts.
+	NewOnly bool
+	// Follow keeps delivering until ctx is done; otherwise SubscribeStream
+	// returns once every message pending at the start has been delivered.
+	Follow bool
+}
+
+// SubscribeStream reads stream through an ordered consumer, which needs no
+// acks and leaves no durable state, and calls handle with each message's
+// data. It returns nil when ctx is done, and the first error from handle.
+func (s *Subscriber) SubscribeStream(ctx context.Context, stream string, opts StreamOpts, handle func([]byte) error) error {
+	return s.subscribeStream(ctx, stream, opts, handle)
 }
 
 func (s *Subscriber) retrieve(bucket, key string, into any) error {
@@ -137,79 +153,90 @@ func (s *Subscriber) subscribe(ctx context.Context, subjects ...string) (<-chan 
 	return evt, nil
 }
 
-func (s *Subscriber) subscribeStream(ctx context.Context, subjects ...string) (<-chan string, error) {
+func (s *Subscriber) subscribeStream(ctx context.Context, stream string, opts StreamOpts, handle func([]byte) error) error {
 	var (
-		err error
-		js  jetstream.JetStream
+		err  error
+		js   jetstream.JetStream
+		cons jetstream.Consumer
+		it   jetstream.MessagesContext
 	)
 
-	streams := s.streams
-	if len(subjects) > 0 {
-		streams = subjects
-	}
-
-	if len(streams) < 1 {
-		return nil, fmt.Errorf("subscribe: no stream names")
-	}
-
 	if err = s.ensureConnection(); err != nil {
-		return nil, fmt.Errorf("subscribe: not connected: %w", err)
+		return fmt.Errorf("subscribe stream: not connected: %w", err)
 	}
 
 	if js, err = jetstream.New(s.conn); err != nil {
-		return nil, fmt.Errorf("subscribe: cannot get jetstream: %w", err)
+		return fmt.Errorf("subscribe stream: cannot get jetstream: %w", err)
 	}
 
-	var consumers []jetstream.Consumer
-
-	cfg := jetstream.ConsumerConfig{
-		InactiveThreshold: 100 * time.Millisecond,
+	cfg := jetstream.OrderedConsumerConfig{
+		FilterSubjects: opts.Subjects,
+		DeliverPolicy:  jetstream.DeliverAllPolicy,
 	}
 
-	for _, stream := range streams {
-		var cons jetstream.Consumer
-		if cons, err = js.CreateOrUpdateConsumer(context.Background(), stream, cfg); err != nil {
-			return nil, fmt.Errorf("subscribe: cannot create consumer: %w", err)
+	switch {
+	case opts.NewOnly:
+		cfg.DeliverPolicy = jetstream.DeliverNewPolicy
+	case !opts.Start.IsZero():
+		start := opts.Start
+		cfg.DeliverPolicy = jetstream.DeliverByStartTimePolicy
+		cfg.OptStartTime = &start
+	}
+
+	if cons, err = js.OrderedConsumer(ctx, stream, cfg); err != nil {
+		return fmt.Errorf("subscribe stream: cannot create consumer on %q: %w", stream, err)
+	}
+
+	// The server would remove the consumer after its inactive threshold;
+	// delete it now rather than leave it behind. Runs after it.Stop below.
+	defer func() {
+		if info := cons.CachedInfo(); info != nil {
+			dctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+
+			_ = js.DeleteConsumer(dctx, stream, info.Name)
+		}
+	}()
+
+	if it, err = cons.Messages(); err != nil {
+		return fmt.Errorf("subscribe stream: cannot consume %q: %w", stream, err)
+	}
+	defer it.Stop()
+
+	// Messages creates the consumer, so its cached info holds the count of
+	// messages pending at creation.
+	if info := cons.CachedInfo(); !opts.Follow && info != nil && info.NumPending == 0 {
+		return nil
+	}
+
+	stop := context.AfterFunc(ctx, it.Stop)
+	defer stop()
+
+	for {
+		msg, err := it.Next()
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+
+			return fmt.Errorf("subscribe stream: reading %q: %w", stream, err)
 		}
 
-		consumers = append(consumers, cons)
+		if err = handle(msg.Data()); err != nil {
+			return err
+		}
+
+		if opts.Follow {
+			continue
+		}
+
+		md, err := msg.Metadata()
+		if err != nil {
+			return fmt.Errorf("subscribe stream: message metadata: %w", err)
+		}
+
+		if md.NumPending == 0 {
+			return nil
+		}
 	}
-
-	evt := make(chan string)
-
-	for _, cons := range consumers {
-		go func(ctx context.Context, cons jetstream.Consumer, evt chan<- string) {
-			defer func() {
-				if r := recover(); r != nil {
-					log.Printf("panic in stream subscription goroutine: %v", r)
-				}
-			}()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				default:
-					msg, err := cons.Next()
-					if err != nil {
-						if errors.Is(err, nats.ErrTimeout) {
-							continue
-						}
-
-						log.Printf("in subscription loop: %v", err)
-						return
-					}
-
-					if data := msg.Data(); data != nil {
-						evt <- string(data)
-					}
-
-					if err = msg.InProgress(); err != nil {
-						log.Printf("marking msg in progress: %v", err)
-					}
-				}
-			}
-		}(ctx, cons, evt)
-	}
-
-	return evt, nil
 }

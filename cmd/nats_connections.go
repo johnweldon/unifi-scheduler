@@ -40,26 +40,7 @@ Events are sorted by timestamp with most recent first.`,
 
 		unifi.DefaultEventSort.Sort(into)
 
-		macBucket := nats.ByMACBucket(baseSubject)
-		cache := map[string]string{}
-		checkGetName := func(mac unifi.MAC) (string, bool) {
-			k := nats.NormalizeKey(string(mac))
-
-			if v, ok := cache[k]; ok {
-				return v, true
-			}
-
-			var names []string
-			if err := s.Get(macBucket, k, &names); err != nil || len(names) < 1 {
-				return string(mac), false
-			}
-
-			cache[k] = names[0]
-
-			return names[0], true
-		}
-
-		display.EventsTable(cmd.OutOrStdout(), checkGetName, into).Render()
+		display.EventsTable(cmd.OutOrStdout(), macNameResolver(s), into).Render()
 	},
 }
 

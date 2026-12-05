@@ -166,6 +166,13 @@ unifi-scheduler --nats_url nats://server:4222 nats agent
 # Query cached data (requires a running agent)
 unifi-scheduler --nats_url nats://server:4222 nats clients
 unifi-scheduler --nats_url nats://server:4222 nats connections
+unifi-scheduler --nats_url nats://server:4222 nats devices
+unifi-scheduler --nats_url nats://server:4222 nats lookup rpi4-1 10.0.0.5 aa:bb:cc:dd:ee:ff
+
+# Replay or follow the event stream (last 1,000 events)
+unifi-scheduler --nats_url nats://server:4222 nats events --wan              # WAN and ISP events
+unifi-scheduler --nats_url nats://server:4222 nats events --since 24h --type CLIENT_CONNECTED_WIRELESS_2
+unifi-scheduler --nats_url nats://server:4222 nats events --follow           # new events until interrupted
 
 # Check delegated IPv6 prefix and publish changes to NATS
 unifi-scheduler --nats_url nats://server:4222 nats prefix-check

@@ -511,3 +511,105 @@ func TestEmptyEventsTable(t *testing.T) {
 		t.Error("Output should show total count of 0 for empty table")
 	}
 }
+
+func TestDevicesTable(t *testing.T) {
+	var buf bytes.Buffer
+	devices := []unifi.Device{
+		{
+			Name: "switch-b", Model: "USW24", DeviceType: "usw", IP: "10.0.0.3", Version: "7.1",
+			MAC: "aa:00:00:00:00:02", Uptime: 3 * 86400, LastUplink: unifi.UplinkSummary{UplinkMAC: "aa:00:00:00:00:01"},
+		},
+		{
+			Name: "gateway-a", Model: "UDM", DeviceType: "udm", IP: "10.0.0.1", Version: "4.0",
+			MAC: "aa:00:00:00:00:01", Uptime: 86400 + 3600,
+		},
+		{
+			Name: "ap-c", Model: "U7", DeviceType: "uap", IP: "10.0.0.4", Version: "6.7",
+			MAC: "aa:00:00:00:00:03", LastUplink: unifi.UplinkSummary{UplinkMAC: "bb:00:00:00:00:09"},
+		},
+	}
+
+	output := DevicesTable(&buf, devices).Render()
+	t.Logf("Actual output:\n%s", output)
+
+	lines := strings.Split(output, "\n")
+	if len(lines) < 5 {
+		t.Fatalf("expected header, 3 rows and footer, got %d lines", len(lines))
+	}
+
+	for i, want := range []string{"ap-c", "gateway-a", "switch-b"} {
+		if !strings.Contains(lines[i+1], want) {
+			t.Errorf("row %d should be %s (sorted by name), got %q", i, want, lines[i+1])
+		}
+	}
+
+	for _, want := range []struct{ row, text string }{
+		{lines[3], "3d"},
+		{lines[3], "gateway-a"},         // uplink MAC resolved to device name
+		{lines[2], "1d"},                // uptime truncated to whole days
+		{lines[2], "-"},                 // no uplink
+		{lines[1], "bb:00:00:00:00:09"}, // unknown uplink MAC shown as is
+	} {
+		if !strings.Contains(want.row, want.text) {
+			t.Errorf("row %q should contain %q", want.row, want.text)
+		}
+	}
+
+	if !strings.Contains(output, "TOTAL 3") {
+		t.Error("Output should contain total count")
+	}
+}
+
+func TestClientRecordsTable(t *testing.T) {
+	var buf bytes.Buffer
+	records := []ClientRecord{
+		{
+			Client: unifi.Client{
+				Hostname: "host-1", MAC: "aa:bb:cc:dd:ee:01", IP: "10.0.0.5", OUI: "Vendor",
+				IsWired: true, FirstSeen: 1690596680, LastSeen: 1796489764,
+			},
+			Online: true,
+		},
+		{Client: unifi.Client{MAC: "aa:bb:cc:dd:ee:02"}},
+	}
+
+	output := ClientRecordsTable(&buf, records).Render()
+	t.Logf("Actual output:\n%s", output)
+
+	for _, want := range []string{
+		"host-1", "10.0.0.5", "Vendor", "wired", "online", "2023-07-29T02:11:20Z", "2026-12-05T16:56:04Z",
+		"aa:bb:cc:dd:ee:02", "wireless", "offline",
+	} {
+		if !strings.Contains(output, want) {
+			t.Errorf("Output should contain %q", want)
+		}
+	}
+}
+
+func TestEventLogTableAndLine(t *testing.T) {
+	var buf bytes.Buffer
+	ts := time.Date(2026, 12, 5, 3, 16, 19, 0, time.Local)
+	evt := unifi.Event{
+		Key:        "NETWORK_WAN_FAILED_2",
+		DeviceName: "gw",
+		Message:    "Internet connection WAN1 is down.",
+		Subsystem:  "INTERNET_AND_WAN",
+		TimeStamp:  unifi.TimeStamp(ts.UnixMilli()),
+	}
+	noName := func(unifi.MAC) (string, bool) { return "", false }
+
+	output := EventLogTable(&buf, noName, []unifi.Event{evt}).Render()
+	t.Logf("Actual output:\n%s", output)
+
+	line := EventLine(noName, evt)
+	t.Logf("Line: %s", line)
+
+	for _, want := range []string{"2026-12-05 03:16:19", "gw", "Network WAN Failed", "Internet connection WAN1 is down."} {
+		if !strings.Contains(output, want) {
+			t.Errorf("table should contain %q", want)
+		}
+		if !strings.Contains(line, want) {
+			t.Errorf("line should contain %q", want)
+		}
+	}
+}
