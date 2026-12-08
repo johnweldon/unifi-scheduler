@@ -19,8 +19,9 @@ var natsDevicesCmd = &cobra.Command{
 	Long: `Display the UniFi devices (gateways, switches, access points) cached by a running
 'unifi-scheduler nats agent' in the 'devices' key of the details bucket.
 
-The table shows each device's name, model, type, IP, firmware version, uptime
-in days, and the device it uplinks to. JSON and YAML output carry the full
+The table shows each device's name, model, type, IP, firmware version, state,
+uptime in days (for an offline device, days since it was last seen), and the
+device it uplinks to. JSON and YAML output carry the full
 device records, including port and uplink tables.`,
 	Example: `  # Show cached devices
   unifi-scheduler --nats_url nats://server:4222 nats devices

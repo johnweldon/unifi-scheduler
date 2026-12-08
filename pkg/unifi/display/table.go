@@ -296,6 +296,7 @@ func DevicesTable(out io.Writer, devices []unifi.Device) Renderer {
 		{Name: "Type"},
 		{Name: "IP"},
 		{Name: "Version"},
+		{Name: "State"},
 		{Name: "Uptime", Align: text.AlignRight, AlignHeader: text.AlignRight},
 		{Name: "Uplink"},
 	}
@@ -325,13 +326,48 @@ func DevicesTable(out io.Writer, devices []unifi.Device) Renderer {
 
 		t.AppendRow([]interface{}{
 			d.Name, d.Model, d.DeviceType, string(d.IP), d.Version,
-			fmt.Sprintf("%dd", int64(d.Uptime)/86400), uplink,
+			deviceState(d.State), deviceUptime(d), uplink,
 		})
 	}
 
-	t.AppendFooter(table.Row{"", "", "", "", "", "", fmt.Sprintf("Total %d", t.Length())})
+	t.AppendFooter(table.Row{"", "", "", "", "", "", "", fmt.Sprintf("Total %d", t.Length())})
 
 	return t
+}
+
+// deviceStates names the UniFi device state codes; others show as "state N".
+var deviceStates = map[int64]string{
+	0:  "offline",
+	1:  "online",
+	2:  "pending",
+	4:  "upgrading",
+	5:  "provisioning",
+	6:  "heartbeat missed",
+	7:  "adopting",
+	9:  "adopt failed",
+	11: "isolated",
+}
+
+func deviceState(state int64) string {
+	if name, ok := deviceStates[state]; ok {
+		return name
+	}
+
+	return fmt.Sprintf("state %d", state)
+}
+
+// deviceUptime gives whole days up for a connected device, and for any
+// other how long ago the controller last saw it (last_seen is in seconds).
+func deviceUptime(d unifi.Device) string {
+	if d.State == 1 {
+		return fmt.Sprintf("%dd", int64(d.Uptime)/86400)
+	}
+
+	if d.LastSeen == 0 {
+		return "-"
+	}
+
+	return fmt.Sprintf("seen %dd ago", int64(time.Since(time.Unix(int64(d.LastSeen), 0)).Hours())/24)
 }
 
 // ClientRecord is a cached client record and whether the client is online.

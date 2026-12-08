@@ -517,15 +517,16 @@ func TestDevicesTable(t *testing.T) {
 	devices := []unifi.Device{
 		{
 			Name: "switch-b", Model: "USW24", DeviceType: "usw", IP: "10.0.0.3", Version: "7.1",
-			MAC: "aa:00:00:00:00:02", Uptime: 3 * 86400, LastUplink: unifi.UplinkSummary{UplinkMAC: "aa:00:00:00:00:01"},
+			MAC: "aa:00:00:00:00:02", State: 1, Uptime: 3 * 86400, LastUplink: unifi.UplinkSummary{UplinkMAC: "aa:00:00:00:00:01"},
 		},
 		{
 			Name: "gateway-a", Model: "UDM", DeviceType: "udm", IP: "10.0.0.1", Version: "4.0",
-			MAC: "aa:00:00:00:00:01", Uptime: 86400 + 3600,
+			MAC: "aa:00:00:00:00:01", State: 1, Uptime: 86400 + 3600,
 		},
 		{
 			Name: "ap-c", Model: "U7", DeviceType: "uap", IP: "10.0.0.4", Version: "6.7",
 			MAC: "aa:00:00:00:00:03", LastUplink: unifi.UplinkSummary{UplinkMAC: "bb:00:00:00:00:09"},
+			LastSeen: unifi.TimeStamp(time.Now().Add(-110*24*time.Hour - time.Hour).Unix()),
 		},
 	}
 
@@ -549,6 +550,9 @@ func TestDevicesTable(t *testing.T) {
 		{lines[2], "1d"},                // uptime truncated to whole days
 		{lines[2], "-"},                 // no uplink
 		{lines[1], "bb:00:00:00:00:09"}, // unknown uplink MAC shown as is
+		{lines[1], "offline"},           // state 0 named
+		{lines[1], "seen 110d ago"},     // offline: days since last seen, not uptime
+		{lines[2], "online"},
 	} {
 		if !strings.Contains(want.row, want.text) {
 			t.Errorf("row %q should contain %q", want.row, want.text)
