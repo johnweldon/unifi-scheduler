@@ -17,11 +17,19 @@ type Renderer interface {
 	Render() string
 }
 
+// ClientsTable renders clients. The B (blocked) and G (guest) columns are
+// hidden unless some client has that flag set.
 func ClientsTable(out io.Writer, clients []unifi.Client) Renderer {
+	var anyBlocked, anyGuest bool
+	for _, c := range clients {
+		anyBlocked = anyBlocked || c.IsBlocked
+		anyGuest = anyGuest || c.IsGuest
+	}
+
 	configs := []table.ColumnConfig{
 		{Name: "Name", Align: text.AlignRight, AlignHeader: text.AlignRight, AlignFooter: text.AlignRight, WidthMax: 25},
-		{Name: "B"},
-		{Name: "G"},
+		{Name: "B", Hidden: !anyBlocked},
+		{Name: "G", Hidden: !anyGuest},
 		{Name: "W"},
 		{Name: "IP"},
 		{Name: "Associated"},

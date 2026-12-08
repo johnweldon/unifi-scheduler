@@ -79,6 +79,26 @@ func TestClientsTable(t *testing.T) {
 	}
 }
 
+func TestClientsTableFlagColumns(t *testing.T) {
+	header := func(clients []unifi.Client) string {
+		var buf bytes.Buffer
+		return strings.Fields(strings.SplitN(ClientsTable(&buf, clients).Render(), "\n", 2)[0])[1]
+	}
+
+	plain := unifi.Client{Name: "plain", IsWired: true}
+	if got := header([]unifi.Client{plain}); got != "W" {
+		t.Errorf("no blocked or guest client: column after NAME = %q, want W", got)
+	}
+
+	if got := header([]unifi.Client{plain, {Name: "blocked", IsBlocked: true}}); got != "B" {
+		t.Errorf("a blocked client: column after NAME = %q, want B", got)
+	}
+
+	if got := header([]unifi.Client{plain, {Name: "guest", IsGuest: true}}); got != "G" {
+		t.Errorf("a guest client: column after NAME = %q, want G", got)
+	}
+}
+
 func TestEventsTable(t *testing.T) {
 	var buf bytes.Buffer
 
