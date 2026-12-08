@@ -288,7 +288,9 @@ func eventColumns(displayName func(unifi.MAC) (string, bool), event unifi.Event)
 }
 
 // DevicesTable renders devices sorted by name, with each uplink MAC resolved
-// to the name of the device it belongs to.
+// to the name of the device it belongs to. A building bridge's far-end unit
+// has no device record of its own; its MAC is in the bridge's downlink table
+// and resolves to "<bridge> (far end)".
 func DevicesTable(out io.Writer, devices []unifi.Device) Renderer {
 	configs := []table.ColumnConfig{
 		{Name: "Name"},
@@ -316,6 +318,18 @@ func DevicesTable(out io.Writer, devices []unifi.Device) Renderer {
 	names := map[unifi.MAC]string{}
 	for _, d := range devices {
 		names[d.MAC] = d.Name
+	}
+
+	for _, d := range devices {
+		if d.DeviceType != "ubb" {
+			continue
+		}
+
+		for _, dl := range d.DownlinkTable {
+			if _, ok := names[dl.MAC]; !ok {
+				names[dl.MAC] = d.Name + " (far end)"
+			}
+		}
 	}
 
 	sorted := slices.Clone(devices)

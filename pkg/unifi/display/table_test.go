@@ -524,6 +524,14 @@ func TestDevicesTable(t *testing.T) {
 			MAC: "aa:00:00:00:00:01", State: 1, Uptime: 86400 + 3600,
 		},
 		{
+			Name: "bridge-d", Model: "UBB", DeviceType: "ubb", State: 1, MAC: "aa:00:00:00:00:04",
+			DownlinkTable: []unifi.Downlink{{MAC: "aa:00:00:00:00:05"}, {MAC: "aa:00:00:00:00:02"}},
+		},
+		{
+			Name: "switch-e", Model: "US8", DeviceType: "usw", State: 1, MAC: "aa:00:00:00:00:06",
+			LastUplink: unifi.UplinkSummary{UplinkMAC: "aa:00:00:00:00:05"},
+		},
+		{
 			Name: "ap-c", Model: "U7", DeviceType: "uap", IP: "10.0.0.4", Version: "6.7",
 			MAC: "aa:00:00:00:00:03", LastUplink: unifi.UplinkSummary{UplinkMAC: "bb:00:00:00:00:09"},
 			LastSeen: unifi.TimeStamp(time.Now().Add(-110*24*time.Hour - time.Hour).Unix()),
@@ -534,32 +542,33 @@ func TestDevicesTable(t *testing.T) {
 	t.Logf("Actual output:\n%s", output)
 
 	lines := strings.Split(output, "\n")
-	if len(lines) < 5 {
-		t.Fatalf("expected header, 3 rows and footer, got %d lines", len(lines))
+	if len(lines) < 7 {
+		t.Fatalf("expected header, 5 rows and footer, got %d lines", len(lines))
 	}
 
-	for i, want := range []string{"ap-c", "gateway-a", "switch-b"} {
+	for i, want := range []string{"ap-c", "bridge-d", "gateway-a", "switch-b", "switch-e"} {
 		if !strings.Contains(lines[i+1], want) {
 			t.Errorf("row %d should be %s (sorted by name), got %q", i, want, lines[i+1])
 		}
 	}
 
 	for _, want := range []struct{ row, text string }{
-		{lines[3], "3d"},
-		{lines[3], "gateway-a"},         // uplink MAC resolved to device name
-		{lines[2], "1d"},                // uptime truncated to whole days
-		{lines[2], "-"},                 // no uplink
-		{lines[1], "bb:00:00:00:00:09"}, // unknown uplink MAC shown as is
-		{lines[1], "offline"},           // state 0 named
-		{lines[1], "seen 110d ago"},     // offline: days since last seen, not uptime
-		{lines[2], "online"},
+		{lines[4], "3d"},
+		{lines[4], "gateway-a"},          // uplink MAC resolved to device name
+		{lines[5], "bridge-d (far end)"}, // bridge far-end MAC resolved to the bridge
+		{lines[3], "1d"},                 // uptime truncated to whole days
+		{lines[3], "-"},                  // no uplink
+		{lines[1], "bb:00:00:00:00:09"},  // unknown uplink MAC shown as is
+		{lines[1], "offline"},            // state 0 named
+		{lines[1], "seen 110d ago"},      // offline: days since last seen, not uptime
+		{lines[3], "online"},
 	} {
 		if !strings.Contains(want.row, want.text) {
 			t.Errorf("row %q should contain %q", want.row, want.text)
 		}
 	}
 
-	if !strings.Contains(output, "TOTAL 3") {
+	if !strings.Contains(output, "TOTAL 5") {
 		t.Error("Output should contain total count")
 	}
 }
