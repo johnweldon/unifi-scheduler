@@ -361,6 +361,17 @@ func TestClientDisplayBytes(t *testing.T) {
 	}
 }
 
+func TestClientDisplayWirelessRate(t *testing.T) {
+	c := Client{ReceiveRate: 58000, TransmitRate: 866700}
+	if got := c.DisplayReceiveRate(); got != "58 Mbps" {
+		t.Errorf("DisplayReceiveRate() = %q, want 58 Mbps", got)
+	}
+
+	if got := c.DisplaySendRate(); got != "866.7 Mbps" {
+		t.Errorf("DisplaySendRate() = %q, want 866.7 Mbps", got)
+	}
+}
+
 func TestClientDisplayWiredRate(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -382,6 +393,14 @@ func TestClientDisplayWiredRate(t *testing.T) {
 				WiredRateMBPS: 1000,
 			},
 			expected: "GbE",
+		},
+		{
+			name: "2.5 Gbps wired client",
+			client: Client{
+				IsWired:       true,
+				WiredRateMBPS: 2500,
+			},
+			expected: "2.5 Gbps",
 		},
 		{
 			name: "wireless client",

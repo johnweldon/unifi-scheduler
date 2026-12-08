@@ -123,6 +123,19 @@ func formatBytesSize(size int64) string {
 	return humanize.Bytes(uint64(size))
 }
 
+// formatLinkRate formats a link rate given in kbps, as UniFi reports rx_rate
+// and tx_rate, in Mbps or Gbps.
+func formatLinkRate(kbps int64) string {
+	switch {
+	case kbps <= 0:
+		return ""
+	case kbps >= 1000000:
+		return strconv.FormatFloat(float64(kbps)/1000000, 'f', -1, 64) + " Gbps"
+	default:
+		return strconv.FormatFloat(float64(kbps)/1000, 'f', -1, 64) + " Mbps"
+	}
+}
+
 func firstNonEmpty(s ...string) string {
 	for _, candidate := range s {
 		if len(candidate) > 0 {

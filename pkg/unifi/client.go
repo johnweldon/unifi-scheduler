@@ -198,7 +198,7 @@ func (client *Client) DisplayReceiveRate() string {
 		return rate
 	}
 
-	return formatBytesSize(client.ReceiveRate)
+	return formatLinkRate(client.ReceiveRate)
 }
 
 func (client *Client) DisplaySendRate() string {
@@ -207,7 +207,7 @@ func (client *Client) DisplaySendRate() string {
 		return rate
 	}
 
-	return formatBytesSize(client.TransmitRate)
+	return formatLinkRate(client.TransmitRate)
 }
 
 func (client *Client) DisplayWiredRate() string {
@@ -221,7 +221,7 @@ func (client *Client) DisplayWiredRate() string {
 			return "GbE"
 		}
 
-		return humanize.Bytes(uint64(client.WiredRateMBPS * 1000000))
+		return formatLinkRate(client.WiredRateMBPS * 1000)
 	}
 
 	return ""
@@ -229,11 +229,7 @@ func (client *Client) DisplayWiredRate() string {
 
 func (client *Client) DisplayConnectionRate() string {
 	if client.IsWired {
-		if client.WiredRateMBPS == 0 {
-			return ""
-		}
-
-		return humanize.Bytes(uint64(client.WiredRateMBPS * 1000000))
+		return formatLinkRate(client.WiredRateMBPS * 1000)
 	}
 
 	return fmt.Sprintf("%11s↓ %11s↑", client.DisplayReceiveRate(), client.DisplaySendRate())
