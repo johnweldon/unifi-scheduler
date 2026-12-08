@@ -76,7 +76,7 @@ func (s *Subscriber) subscribe(ctx context.Context, subjects ...string) (<-chan 
 
 	if err != nil {
 		for _, ss := range subscriptions {
-			if e2 := ss.Unsubscribe(); err != nil && !errors.Is(e2, nats.ErrBadSubscription) {
+			if e2 := ss.Unsubscribe(); e2 != nil && !errors.Is(e2, nats.ErrBadSubscription) {
 				err = fmt.Errorf("while rolling back subscriptions because of %w, got: %v", err, e2)
 			}
 		}
