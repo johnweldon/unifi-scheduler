@@ -89,14 +89,14 @@ func TestEventsTable(t *testing.T) {
 			MAC:         unifi.MAC("aa:bb:cc:dd:ee:01"),
 			User:        unifi.MAC("aa:bb:cc:dd:ee:01"),
 			AccessPoint: unifi.MAC("ap:01:02:03:04:05"),
-			TimeStamp:   unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp:   unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 		{
 			Key:         unifi.EventTypeWirelessUserDisconnected,
 			MAC:         unifi.MAC("aa:bb:cc:dd:ee:02"),
 			User:        unifi.MAC("aa:bb:cc:dd:ee:02"),
 			AccessPoint: unifi.MAC("ap:01:02:03:04:06"),
-			TimeStamp:   unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp:   unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -166,7 +166,7 @@ func TestEventsTableWithRoamEvent(t *testing.T) {
 			User:            unifi.MAC("aa:bb:cc:dd:ee:01"),
 			AccessPointFrom: unifi.MAC("ap:01:02:03:04:05"),
 			AccessPointTo:   unifi.MAC("ap:01:02:03:04:06"),
-			TimeStamp:       unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp:       unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -206,7 +206,7 @@ func TestEventsTableWithLANEvent(t *testing.T) {
 			Key:       unifi.EventTypeLANUserConnected,
 			User:      unifi.MAC("aa:bb:cc:dd:ee:01"),
 			Switch:    unifi.MAC("sw:01:02:03:04:05"),
-			TimeStamp: unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp: unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -240,7 +240,7 @@ func TestEventsTableWithUnknownEvent(t *testing.T) {
 		{
 			Key:       "EVT_Unknown_Event",
 			MAC:       unifi.MAC("aa:bb:cc:dd:ee:01"),
-			TimeStamp: unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp: unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -268,7 +268,7 @@ func TestEventsTableWithV2ConnectedEvent(t *testing.T) {
 			Name:       "simeon-chromecast",
 			DeviceName: "unifi-ap-casita",
 			ESSID:      "weldon",
-			TimeStamp:  unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp:  unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -303,7 +303,7 @@ func TestEventsTableWithV2RoamEvent(t *testing.T) {
 			Name:           "john-pixel-9",
 			DeviceFromName: "unifi-ap-main-1",
 			DeviceToName:   "unifi-ap-indoor",
-			TimeStamp:      unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp:      unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -337,7 +337,7 @@ func TestEventsTableWithV2DisconnectedEvent(t *testing.T) {
 			Client:     unifi.MAC("bc:24:11:a8:22:1b"),
 			Name:       "WIN-NSC8FGN021O 22:1b",
 			DeviceName: "unifi-switch-1 Port 3",
-			TimeStamp:  unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp:  unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -363,7 +363,7 @@ func TestEventsTableWithV2Event_NameFallsBackToMACLookup(t *testing.T) {
 		{
 			Key:       "CLIENT_CONNECTED_WIRELESS_2",
 			Client:    unifi.MAC("22:e2:16:26:09:80"),
-			TimeStamp: unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp: unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -391,7 +391,7 @@ func TestEventsTableWithV2DeviceEvent(t *testing.T) {
 			Key:        "AP_CHANGED_CHANNELS",
 			Device:     unifi.MAC("f4:92:bf:59:a8:17"),
 			DeviceName: "unifi-ap-mesh-1",
-			TimeStamp:  unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp:  unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -417,7 +417,7 @@ func TestEventsTableWithV2AdminEvent(t *testing.T) {
 		{
 			Key:       "ADMIN_ACCESS",
 			Admin:     "John Weldon",
-			TimeStamp: unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp: unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -442,7 +442,7 @@ func TestEventsTableWithShortKeyDoesNotPanic(t *testing.T) {
 	events := []unifi.Event{
 		{
 			Key:       "EVT_X",
-			TimeStamp: unifi.TimeStamp(time.Now().Unix()),
+			TimeStamp: unifi.TimeStampMilliseconds(time.Now().UnixMilli()),
 		},
 	}
 
@@ -598,7 +598,7 @@ func TestEventLogTableAndLine(t *testing.T) {
 		DeviceName: "gw",
 		Message:    "Internet connection WAN1 is down.",
 		Subsystem:  "INTERNET_AND_WAN",
-		TimeStamp:  unifi.TimeStamp(ts.UnixMilli()),
+		TimeStamp:  unifi.TimeStampMilliseconds(ts.UnixMilli()),
 	}
 	noName := func(unifi.MAC) (string, bool) { return "", false }
 

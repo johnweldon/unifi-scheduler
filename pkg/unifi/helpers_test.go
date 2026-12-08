@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -270,20 +271,29 @@ func TestNumberUnmarshalJSON(t *testing.T) {
 }
 
 func TestTimeStampString(t *testing.T) {
-	// Test with a known timestamp (January 1, 2023 12:00:00 UTC)
-	timestamp := TimeStamp(1672574400000) // milliseconds
-	result := timestamp.String()
+	// January 1, 2023 12:00:00 UTC in each unit.
+	want := time.Unix(1672574400, 0)
 
-	// The result will be relative to current time, so we just check it's not empty
-	if result == "" {
-		t.Errorf("TimeStamp.String() returned empty string")
-	}
+	for _, tc := range []struct {
+		name  string
+		got   time.Time
+		short string
+		str   string
+	}{
+		{"seconds", TimeStamp(1672574400).Time(), TimeStamp(1672574400).ShortTime(), TimeStamp(1672574400).String()},
+		{"milliseconds", TimeStampMilliseconds(1672574400000).Time(), TimeStampMilliseconds(1672574400000).ShortTime(), TimeStampMilliseconds(1672574400000).String()},
+	} {
+		if !tc.got.Equal(want) {
+			t.Errorf("%s: Time() = %v, want %v", tc.name, tc.got, want)
+		}
 
-	// Test ShortTime format
-	shortTime := timestamp.ShortTime()
-	expectedTime := time.UnixMilli(int64(timestamp)).Format("03:04:05PM")
-	if shortTime != expectedTime {
-		t.Errorf("TimeStamp.ShortTime() = %q, want %q", shortTime, expectedTime)
+		if tc.short != want.Format("03:04:05PM") {
+			t.Errorf("%s: ShortTime() = %q, want %q", tc.name, tc.short, want.Format("03:04:05PM"))
+		}
+
+		if !strings.HasSuffix(tc.str, "years ago") {
+			t.Errorf("%s: String() = %q, want years ago", tc.name, tc.str)
+		}
 	}
 }
 

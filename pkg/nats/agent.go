@@ -32,7 +32,7 @@ type Agent struct {
 
 	// lastEventTS is the high-water mark of published event timestamps; only
 	// the single serve goroutine touches it.
-	lastEventTS unifi.TimeStamp
+	lastEventTS unifi.TimeStampMilliseconds
 }
 
 func (a *Agent) Start(ctx context.Context) error {
@@ -105,7 +105,7 @@ func (a *Agent) seedLastEventTS() {
 	}
 
 	_, a.lastEventTS = filterNewEvents(events, 0)
-	log.Printf("publishing events newer than %s", time.UnixMilli(int64(a.lastEventTS)).Format(time.RFC3339))
+	log.Printf("publishing events newer than %s", a.lastEventTS.Time().Format(time.RFC3339))
 }
 
 func (a *Agent) serve(ctx context.Context) {
@@ -409,7 +409,7 @@ func (a *Agent) withRetry(ctx context.Context, operation string, fn func(context
 
 // filterNewEvents returns the events strictly newer than lastTS and the new
 // high-water mark.
-func filterNewEvents(events []unifi.Event, lastTS unifi.TimeStamp) ([]unifi.Event, unifi.TimeStamp) {
+func filterNewEvents(events []unifi.Event, lastTS unifi.TimeStampMilliseconds) ([]unifi.Event, unifi.TimeStampMilliseconds) {
 	var fresh []unifi.Event
 
 	maxTS := lastTS

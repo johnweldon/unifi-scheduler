@@ -107,7 +107,7 @@ func (e SystemLogEntry) ToEvent() Event {
 		Message:   e.Message(),
 		Subsystem: e.Category,
 		DateTime:  time.UnixMilli(e.Timestamp),
-		TimeStamp: TimeStamp(e.Timestamp),
+		TimeStamp: TimeStampMilliseconds(e.Timestamp),
 	}
 
 	if client, ok := e.Parameters["CLIENT"]; ok {

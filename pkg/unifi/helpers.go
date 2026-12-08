@@ -23,8 +23,15 @@ func (d Duration) String() string {
 	return humanize.Time(time.Now().Add(-time.Second * time.Duration(d)))
 }
 
-func (t TimeStamp) String() string    { return humanize.Time(time.UnixMilli(int64(t))) }
-func (t TimeStamp) ShortTime() string { return time.UnixMilli(int64(t)).Format("03:04:05PM") }
+// TimeStamp is Unix seconds, as in device fields such as last_seen.
+func (t TimeStamp) Time() time.Time   { return time.Unix(int64(t), 0) }
+func (t TimeStamp) String() string    { return humanize.Time(t.Time()) }
+func (t TimeStamp) ShortTime() string { return t.Time().Format("03:04:05PM") }
+
+// TimeStampMilliseconds is Unix milliseconds, as in event times.
+func (t TimeStampMilliseconds) Time() time.Time   { return time.UnixMilli(int64(t)) }
+func (t TimeStampMilliseconds) String() string    { return humanize.Time(t.Time()) }
+func (t TimeStampMilliseconds) ShortTime() string { return t.Time().Format("03:04:05PM") }
 
 func (m MAC) String() string {
 	if len(m) == 0 {

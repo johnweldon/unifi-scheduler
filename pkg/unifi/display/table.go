@@ -357,7 +357,7 @@ func deviceState(state int64) string {
 }
 
 // deviceUptime gives whole days up for a connected device, and for any
-// other how long ago the controller last saw it (last_seen is in seconds).
+// other how long ago the controller last saw it.
 func deviceUptime(d unifi.Device) string {
 	if d.State == 1 {
 		return fmt.Sprintf("%dd", int64(d.Uptime)/86400)
@@ -367,7 +367,7 @@ func deviceUptime(d unifi.Device) string {
 		return "-"
 	}
 
-	return fmt.Sprintf("seen %dd ago", int64(time.Since(time.Unix(int64(d.LastSeen), 0)).Hours())/24)
+	return fmt.Sprintf("seen %dd ago", int64(time.Since(d.LastSeen.Time()).Hours())/24)
 }
 
 // ClientRecord is a cached client record and whether the client is online.
@@ -483,7 +483,7 @@ func EventLine(displayName func(unifi.MAC) (string, bool), event unifi.Event) st
 }
 
 func eventWhen(event unifi.Event) string {
-	return time.UnixMilli(int64(event.TimeStamp)).Format("2006-01-02 15:04:05")
+	return event.TimeStamp.Time().Format("2006-01-02 15:04:05")
 }
 
 func firstNonEmpty(s ...string) string {
