@@ -295,7 +295,6 @@ func DevicesTable(out io.Writer, devices []unifi.Device) Renderer {
 	configs := []table.ColumnConfig{
 		{Name: "Name"},
 		{Name: "Model"},
-		{Name: "Type"},
 		{Name: "IP"},
 		{Name: "Version"},
 		{Name: "State"},
@@ -339,12 +338,12 @@ func DevicesTable(out io.Writer, devices []unifi.Device) Renderer {
 		uplink := firstNonEmpty(names[d.LastUplink.UplinkMAC], string(d.LastUplink.UplinkMAC), "-")
 
 		t.AppendRow([]interface{}{
-			d.Name, d.Model, d.DeviceType, string(d.IP), d.Version,
+			d.Name, d.Model, string(d.IP), d.Version,
 			deviceState(d.State), deviceUptime(d), uplink,
 		})
 	}
 
-	t.AppendFooter(table.Row{"", "", "", "", "", "", "", fmt.Sprintf("Total %d", t.Length())})
+	t.AppendFooter(table.Row{"", "", "", "", "", "", fmt.Sprintf("Total %d", t.Length())})
 
 	return t
 }
