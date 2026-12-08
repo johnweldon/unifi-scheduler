@@ -301,7 +301,7 @@ func eventColumns(displayName func(unifi.MAC) (string, bool), event unifi.Event)
 // and resolves to "<bridge> (far end)".
 func DevicesTable(out io.Writer, devices []unifi.Device) Renderer {
 	configs := []table.ColumnConfig{
-		{Name: "Name"},
+		{Name: "Name", Align: text.AlignRight, AlignHeader: text.AlignRight, AlignFooter: text.AlignRight},
 		{Name: "Model"},
 		{Name: "IP"},
 		{Name: "Version"},
